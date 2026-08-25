@@ -1,5 +1,7 @@
 # Moodstrip
 
+https://github.com/user-attachments/assets/ca9ef471-a2ca-4ca6-9155-5c11abb35f76
+
 A mood-based color palette generator. Type a word, get five colors tuned to work together (background, surface, text, primary, accent), plus a live mockup card so you can see how the palette actually behaves in a UI, not just as swatches on a page.
 
 **[Live demo →](https://samihamiltonn.github.io/mood-palette-generator/)**
