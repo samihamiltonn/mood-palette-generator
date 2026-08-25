@@ -17,10 +17,3 @@ Vanilla HTML/CSS/JS. No build step, no dependencies. Fonts are pulled from Googl
 ## Run it locally
 
 Just open `index.html` in a browser. No install needed.
-
-## Deploy to GitHub Pages
-
-1. Push this repo to GitHub.
-2. Go to **Settings → Pages**.
-3. Set the source to the `main` branch, root folder.
-4. Your live link will appear at `https://<username>.github.io/<repo-name>/`.
