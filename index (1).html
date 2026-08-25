@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moodstrip — mood-based color palette generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=General+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#F2F1ED;
+    --ink-dim:#8E8D95;
+    --shell:#141317;
+    --shell-raised:#1C1B21;
+    --line:#2B2A31;
+    --accent:#7C7BFF;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--shell);
+    color:var(--ink);
+    font-family:'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:64px 24px 80px;
+  }
+  .wrap{width:100%;max-width:920px;}
+
+  header{margin-bottom:48px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(32px, 5vw, 48px);
+    line-height:1.05;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--accent);}
+  .sub{
+    color:var(--ink-dim);
+    font-size:16px;
+    max-width:52ch;
+    line-height:1.5;
+    margin:0;
+  }
+
+  form{
+    display:flex;
+    gap:10px;
+    margin:36px 0 18px;
+  }
+  input[type="text"]{
+    flex:1;
+    background:var(--shell-raised);
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    padding:16px 18px;
+    border-radius:10px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  input[type="text"]::placeholder{color:var(--ink-dim);}
+  input[type="text"]:focus{border-color:var(--accent);}
+  input[type="text"]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  button.generate{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:500;
+    font-size:15px;
+    background:var(--accent);
+    color:#0E0D12;
+    border:none;
+    border-radius:10px;
+    padding:0 26px;
+    cursor:pointer;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  button.generate:hover{opacity:0.88;}
+  button.generate:active{transform:scale(0.97);}
+  button.generate:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:100px;
+    padding:6px 13px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .chip:hover{border-color:var(--accent); color:var(--ink);}
+  .chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  /* Moodstrip */
+  .strip{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:8px;
+    margin-top:44px;
+  }
+  .swatch{
+    position:relative;
+    aspect-ratio:3/4;
+    border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,0.06);
+    cursor:pointer;
+    overflow:hidden;
+    transition:transform .18s ease;
+  }
+  .swatch:hover{transform:translateY(-4px);}
+  .swatch:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
+  .swatch .role{
+    position:absolute;
+    top:12px;
+    left:12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    opacity:0.75;
+  }
+  .swatch .hex{
+    position:absolute;
+    bottom:12px;
+    left:12px;
+    right:12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    font-weight:500;
+  }
+  .swatch .copied{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    background:rgba(0,0,0,0.35);
+    opacity:0;
+    transition:opacity .15s ease;
+    pointer-events:none;
+  }
+  .swatch.flash .copied{opacity:1;}
+
+  .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    margin-top:14px;
+  }
+
+  /* Mockup preview */
+  .preview-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:56px 0 16px;
+  }
+  .mock{
+    border-radius:20px;
+    padding:32px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    max-width:380px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,0.6);
+  }
+  .mock .tag{
+    align-self:flex-start;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:5px 12px;
+    border-radius:100px;
+  }
+  .mock h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:24px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .mock p{
+    font-size:14px;
+    line-height:1.55;
+    margin:0;
+    opacity:0.85;
+  }
+  .mock .cta{
+    align-self:flex-start;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:500;
+    font-size:14px;
+    border:none;
+    padding:11px 22px;
+    border-radius:9px;
+    cursor:default;
+  }
+
+  footer{
+    margin-top:64px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+  }
+  footer a{color:var(--ink-dim);}
+
+  @media (max-width:640px){
+    .strip{grid-template-columns:repeat(2, 1fr);}
+    form{flex-direction:column;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .swatch, .swatch .copied, button.generate{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">moodstrip / 01</p>
+    <h1>Type a mood.<br>Get a <span>palette</span>.</h1>
+    <p class="sub">A word in, five colors out — tuned to work together, not just picked at random. Click any swatch to copy its hex.</p>
+  </header>
+
+  <form id="moodForm">
+    <input type="text" id="moodInput" placeholder="e.g. nostalgic, feral, quiet luxury..." autocomplete="off">
+    <button type="submit" class="generate">Generate</button>
+  </form>
+  <div class="chips" id="chips"></div>
+
+  <div class="strip" id="strip"></div>
+  <p class="hint">Palette order: background · surface · text · primary · accent</p>
+
+  <p class="preview-label">Applied to a mockup</p>
+  <div class="mock" id="mock">
+    <span class="tag" id="mockTag">New</span>
+    <h2 id="mockHeading">Your mood, made visible</h2>
+    <p id="mockBody">This little card updates live with whatever palette you generate above, so you can see how the colors actually behave together — not just as swatches.</p>
+    <button class="cta" id="mockCta">Try another mood</button>
+  </div>
+
+  <footer>
+    built by <a href="https://www.samihamilton.com/" target="_blank" rel="noopener">Sami Hamilton</a> — vanilla JS, no frameworks
+  </footer>
+</div>
+
+<script>
+/* ---------- Curated mood palettes (hand-tuned, not just hue math) ---------- */
+/* Each entry: [background, surface, text, primary, accent] */
+const MOOD_LIBRARY = {
+  calm:       ['#EFF2EE', '#DCE4DA', '#2E362C', '#6E8B74', '#A9C0AC'],
+  energetic:  ['#FFF6E5', '#FFE29A', '#241A02', '#FF8A3D', '#FF3D57'],
+  moody:      ['#15141A', '#232030', '#EDEAF5', '#6A5ACD', '#B98CE0'],
+  dreamy:     ['#FBF1F7', '#F1D9EA', '#3A2B3A', '#C77DB0', '#8FB8DE'],
+  fresh:      ['#F1FBF6', '#D5F2E1', '#0F3324', '#1FA97A', '#7FE0B4'],
+  cozy:       ['#FBF2E7', '#EBD3B2', '#3A2416', '#B5651D', '#E0A868'],
+  bold:       ['#0D0D0D', '#1F1F1F', '#F5F5F5', '#FF2E63', '#FFD23F'],
+  melancholy: ['#1A1F26', '#2A323C', '#DCE3EA', '#4C6B8A', '#8AA5BC'],
+  playful:    ['#FFF7F2', '#FFD6E8', '#2B0F1F', '#FF5AA6', '#5AC8FA'],
+  elegant:    ['#F7F5F1', '#E3DCCF', '#26231D', '#8A7355', '#B99B6B'],
+  feral:      ['#12100D', '#2B1B10', '#F3E7D3', '#C4501F', '#7A8B4A'],
+  nostalgic:  ['#F4ECDD', '#E3C9A3', '#3D2B1F', '#A85C32', '#7C8B7A'],
+  serene:     ['#EEF3F5', '#D4E3E8', '#1F2E33', '#4F8A9E', '#9BC7D1'],
+  chaotic:    ['#0A0A0A', '#1A1A1A', '#F0F0F0', '#FF003C', '#00F0FF'],
+  romantic:   ['#FBF0F1', '#F2CDD4', '#3D1A22', '#C4425A', '#E8A0AC'],
+};
+const PRESET_CHIPS = ['calm','energetic','moody','dreamy','cozy','bold','feral','nostalgic'];
+
+/* ---------- Fallback generator for words not in the library ---------- */
+/* Deterministic hash so the same word always yields the same palette */
+function hashWord(word){
+  let h = 0;
+  for(let i=0;i<word.length;i++){
+    h = (h * 31 + word.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+function hslToHex(h, s, l){
+  s/=100; l/=100;
+  const k = n => (n + h/30) % 12;
+  const a = s * Math.min(l, 1-l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
+  const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+}
+function generatePalette(word){
+  const key = word.trim().toLowerCase();
+  if(MOOD_LIBRARY[key]) return MOOD_LIBRARY[key];
+
+  const hash = hashWord(key || 'blank');
+  const baseHue = hash % 360;
+  const isDark = (hash >> 3) % 2 === 0;
+
+  const bgL = isDark ? 8 + (hash % 5) : 92 + (hash % 6) - 3;
+  const surfL = isDark ? bgL + 8 : bgL - 10;
+  const textL = isDark ? 92 : 12;
+  const primHue = (baseHue + 8) % 360;
+  const accHue = (baseHue + 150 + (hash % 40)) % 360;
+
+  return [
+    hslToHex(baseHue, isDark ? 18 : 35, bgL),
+    hslToHex(baseHue, isDark ? 22 : 40, surfL),
+    hslToHex(baseHue, isDark ? 12 : 45, textL),
+    hslToHex(primHue, 65, isDark ? 58 : 48),
+    hslToHex(accHue, 70, isDark ? 66 : 58),
+  ];
+}
+
+/* ---------- Rendering ---------- */
+const roles = ['background','surface','text','primary','accent'];
+const stripEl = document.getElementById('strip');
+const moodForm = document.getElementById('moodForm');
+const moodInput = document.getElementById('moodInput');
+const chipsEl = document.getElementById('chips');
+
+function contrastText(hex){
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  const yiq = (r*299 + g*587 + b*114) / 1000;
+  return yiq >= 150 ? '#111' : '#fff';
+}
+
+function renderStrip(palette){
+  stripEl.innerHTML = '';
+  palette.forEach((hex, i) => {
+    const el = document.createElement('button');
+    el.className = 'swatch';
+    el.style.background = hex;
+    el.style.color = contrastText(hex);
+    el.setAttribute('aria-label', `${roles[i]} color ${hex}, click to copy`);
+    el.innerHTML = `
+      <span class="role">${roles[i]}</span>
+      <span class="hex">${hex.toUpperCase()}</span>
+      <span class="copied">Copied</span>
+    `;
+    el.addEventListener('click', () => {
+      navigator.clipboard?.writeText(hex.toUpperCase()).catch(()=>{});
+      el.classList.add('flash');
+      setTimeout(()=> el.classList.remove('flash'), 900);
+    });
+    stripEl.appendChild(el);
+  });
+}
+
+function renderMock(palette, word){
+  const [bg, surf, text, primary, accent] = palette;
+  const mock = document.getElementById('mock');
+  mock.style.background = bg;
+  mock.style.color = text;
+
+  const tag = document.getElementById('mockTag');
+  tag.style.background = accent;
+  tag.style.color = contrastText(accent);
+  tag.textContent = word ? word : 'New';
+
+  document.getElementById('mockHeading').style.color = text;
+  document.getElementById('mockBody').style.color = text;
+
+  const cta = document.getElementById('mockCta');
+  cta.style.background = primary;
+  cta.style.color = contrastText(primary);
+
+  mock.style.border = `1px solid ${surf}`;
+}
+
+function renderChips(){
+  chipsEl.innerHTML = '';
+  PRESET_CHIPS.forEach(word => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = word;
+    chip.addEventListener('click', () => {
+      moodInput.value = word;
+      applyMood(word);
+    });
+    chipsEl.appendChild(chip);
+  });
+}
+
+function applyMood(word){
+  const palette = generatePalette(word);
+  renderStrip(palette);
+  renderMock(palette, word.trim());
+}
+
+moodForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const word = moodInput.value.trim() || 'calm';
+  applyMood(word);
+});
+
+renderChips();
+applyMood('calm');
+moodInput.value = '';
+</script>
+</body>
+</html>
