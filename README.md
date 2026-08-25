@@ -2,7 +2,7 @@
 
 A mood-based color palette generator. Type a word, get five colors tuned to work together (background, surface, text, primary, accent), plus a live mockup card so you can see how the palette actually behaves in a UI, not just as swatches on a page.
 
-**[Live demo →](#)** *(update this link once deployed to GitHub Pages)*
+**[Live demo →](https://samihamiltonn.github.io/mood-palette-generator/)**
 
 ## How it works
 
